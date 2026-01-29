@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+env/
+venv/
+
+# Data and results
+data/raw/
+data/processed/
+results/
+
+# Model artifacts (as instructed)
+model_output/
+
+# Environment
+.env
