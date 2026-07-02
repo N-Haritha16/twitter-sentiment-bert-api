@@ -56,7 +56,7 @@ project-root/
 ├─ scripts/
 │  ├─ preprocess.py     # Data loading, cleaning, train/test split
 │  ├─ train.py          # Fine-tuning DistilBERT, evaluation, artifact saving
-│  └─ batchpredict.py   # Batch prediction over CSV files
+│  └─ batch_predict.py  # Batch prediction over CSV files
 ├─ src/
 │  ├─ api.py            # FastAPI application (health + predict)
 │  └─ ui.py             # Streamlit UI that calls the API
@@ -265,17 +265,24 @@ The Docker section below shows how to run the UI and API with docker-compose.​
 
 ## Batch Prediction Script
 
-The batch prediction script scripts/batchpredict.py supports inference on a CSV file.​
+The batch prediction script scripts/batch_predict.py supports inference on a CSV file.​
 
 Usage:
 
-python scripts/batchpredict.py \
+python scripts/batch_predict.py \
   --input-file data/unseen_predict_data.csv \
   --output-file results/predictions.csv
 
 ## Requirements:​
 
-Input CSV has a header and a column named text.
+Input CSV has a header and a text column. The script automatically accepts
+common social export column names such as text, tweet, tweet_text, full_text,
+content, message, or body. To choose a specific column:
+
+python scripts/batch_predict.py \
+  --input-file data/unseen_predict_data.csv \
+  --output-file results/predictions.csv \
+  --text-column full_text
 
 Output CSV contains all original columns plus:
 
@@ -360,7 +367,7 @@ UI: http://localhost:8501
 
 ## Batch prediction (optional)
 
-python scripts/batchpredict.py \
+python scripts/batch_predict.py \
   --input-file data/unseen_predict_data.csv \
   --output-file results/predictions.csv
 

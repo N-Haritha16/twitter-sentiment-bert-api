@@ -9,6 +9,41 @@ from transformers import (
     AutoConfig,
 )
 
+TEXT_COLUMN_ALIASES = (
+    "text",
+    "tweet",
+    "tweet_text",
+    "full_text",
+    "content",
+    "message",
+    "body",
+)
+
+
+def resolve_text_column(
+    df: pd.DataFrame,
+    requested_column: str | None = None,
+) -> str:
+    columns_by_lower = {column.lower(): column for column in df.columns}
+
+    if requested_column:
+        exact_match = columns_by_lower.get(requested_column.lower())
+        if exact_match:
+            return exact_match
+        raise ValueError(
+            f"Text column '{requested_column}' not found. "
+            f"Available columns: {', '.join(df.columns)}"
+        )
+
+    for alias in TEXT_COLUMN_ALIASES:
+        if alias in columns_by_lower:
+            return columns_by_lower[alias]
+
+    raise ValueError(
+        "Input CSV must contain a text column. "
+        f"Tried: {', '.join(TEXT_COLUMN_ALIASES)}"
+    )
+
 
 def load_model(model_path: str, device: str):
     tokenizer = AutoTokenizer.from_pretrained(model_path)
@@ -66,6 +101,12 @@ def main():
         type=str,
         default=os.getenv("MODEL_PATH", "model_output"),
     )
+    parser.add_argument(
+        "--text-column",
+        type=str,
+        default=None,
+        help="Optional CSV column to classify. Defaults to common text aliases.",
+    )
     parser.add_argument("--max-length", type=int, default=128)
     args = parser.parse_args()
 
@@ -73,11 +114,10 @@ def main():
         raise FileNotFoundError(f"Input file not found: {args.input_file}")
 
     df = pd.read_csv(args.input_file)
-    if "text" not in df.columns:
-        raise ValueError("Input CSV must contain a 'text' column")
+    text_column = resolve_text_column(df, args.text_column)
 
-    df = df.dropna(subset=["text"]).copy()
-    df["text"] = df["text"].astype(str)
+    df = df.dropna(subset=[text_column]).copy()
+    df["text"] = df[text_column].astype(str)
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     tokenizer, model = load_model(args.model_path, device)
@@ -89,7 +129,9 @@ def main():
     df["predicted_sentiment"] = sentiments
     df["confidence"] = confidences
 
-    os.makedirs(os.path.dirname(args.output_file), exist_ok=True)
+    output_dir = os.path.dirname(args.output_file)
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
     df.to_csv(args.output_file, index=False)
     print(f"Saved predictions to {args.output_file}")
 
